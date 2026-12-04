@@ -117,6 +117,10 @@ public class ScrollControllerTest {
 
         look(0.6f, 1000);
         assertEquals(0f, controller.speed(now), 0f);
+
+        // Looking up again right after it stopped carries on, without reading low in between.
+        look(0.42f, 2500);
+        assertTrue(controller.speed(now) < 0);
     }
 
     @Test

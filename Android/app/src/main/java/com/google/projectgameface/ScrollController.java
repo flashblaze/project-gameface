@@ -134,6 +134,11 @@ final class ScrollController {
             topSinceMs = timeMs;
         }
         if (gaze > BACK_STOP) {
+            if (movingBack) {
+                // The eyes follow the text down and stop the page before the user is done.
+                // Counting that as coming from below lets a second look up carry on.
+                lowAtMs = timeMs;
+            }
             lookUpSinceMs = -1;
             movingBack = false;
         } else if (gaze < LOOK_UP_TO && lookUpSinceMs < 0
