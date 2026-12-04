@@ -60,8 +60,8 @@ This fork adds two things next to Gameface, both using the same MediaPipe Face L
 A second launcher icon, **Gaze Test**. It needs only the camera permission.
 
 1. Hold the phone the way you read on it and tap **Start**.
-2. Look at each dot until the next one appears. Every few dots it asks you to hold the phone a little differently (tilt it, move it nearer or further, shift it in your hand). It takes about a minute and a half.
-3. Read the report. The dots from the first four grips are used to fit your eyes to the screen; the dots in the fifth grip are scored, so the numbers describe positions and a grip the fit has not seen.
+2. Look at each dot until the next one appears. It takes about a minute.
+3. Read the report. The first 21 dots are used to fit your eyes to the screen; the last 12 are scored, so the numbers describe positions the fit has not seen.
 
 The report gives the vertical error in centimetres and how often the estimate landed in the correct third of the screen. Use the label field and the dark-background box to tell runs apart (lighting, glasses, posture).
 
@@ -81,7 +81,6 @@ An accessibility service with a Quick Settings tile.
 2. In Settings > Accessibility > Installed apps, turn on **Gaze Scroll**.
 3. Add the **Gaze Scroll** tile to Quick Settings.
 4. Open a page in Chrome, Brave, Firefox or Samsung Internet and tap the tile.
-5. A dot appears over the page with a ring closing in on it. Look at the dot until it goes away, about two seconds. That lines the calibration up with how you are holding the phone now.
 
 ### What it does
 - **Moving on:** looking at the lower part of the screen (below about 70% of its height) moves the page on, faster the lower you look. Speed builds up gradually, so a glance down barely moves the page.
@@ -90,7 +89,6 @@ An accessibility service with a Quick Settings tile.
 - **Your finger wins:** touching the screen stops it for two seconds.
 - **When it runs:** only while the tile is on, one of the browsers above is in front and the screen is on. The camera is closed the rest of the time.
 - A thin strip on the right edge shows where it thinks you are looking and the lines where moving on and moving back start.
-- **If it starts feeling off** after you change how you hold the phone, switch the tile off and on to get the dot again. Gaze Test is only needed again if that does not help.
 
 The service sends scroll gestures and cannot read what is on screen.
 
@@ -99,7 +97,11 @@ On one phone (Galaxy S24, Android 17) with one person, in portrait:
 
 - Fitted in one grip and held steadily, in normal and in dim light: 0.4 to 0.55 cm average vertical error, with 92% to 100% of camera frames in the correct third of the screen.
 - Fitted in one grip, then scored after a small grip shift: about 1 cm average error. The order of positions is kept, but looks at the bottom of the screen are estimated too high.
-- Fitted across four grips and scored in a fifth, with deliberately large changes between them: 1.3 to 1.6 cm depending on how the fit was tuned, with looks at the bottom of the screen read 2 to 3.5 cm too high. Asking for several grips has not made the estimate hold across grips.
+
+Two things were tried to make it hold across grips and then removed:
+
+- A Gaze Test that fitted across four grips and scored a fifth, with deliberately large changes between them: 1.6 and 1.9 cm average error in two runs, no better than fitting in one grip and then shifting.
+- A dot to look at each time Gaze Scroll was switched on, to shift the estimate into place. In its one session the page kept moving back for 20 seconds, and it felt clearly worse to use.
 
 ## Known limitations
 - Where the estimate puts a look depends on how the phone is held. Within one grip it is steady to about half a centimetre; a different grip shifts and squeezes it by a centimetre or more, and a fit from one session does not carry over to another. Gaze Scroll's lines were tuned by feel against this, so after a big change of posture run Gaze Test again.

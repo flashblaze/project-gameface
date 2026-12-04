@@ -43,8 +43,6 @@ import java.util.Locale;
 public class GazeTestActivity extends AppCompatActivity {
 
     private static final long GET_READY_MS = 2000;
-    /** Time to read the request to shift grip and do it. */
-    private static final long GRIP_CHANGE_MS = 5000;
     /** Time for the eyes to reach a new dot and stop before samples count. */
     private static final long SETTLE_MS = 700;
     private static final long RECORD_MS = 1000;
@@ -206,17 +204,6 @@ public class GazeTestActivity extends AppCompatActivity {
             return;
         }
         GazeSession.Target target = session.targets().get(targetIndex);
-        if (targetIndex > 0 && target.grip != session.targets().get(targetIndex - 1).grip) {
-            targetView.clear("Now hold the phone a little differently:\n"
-                + "tilt it, move it nearer or further,\nor shift it in your hand.\n\n"
-                + "Then keep following the dot.");
-            handler.postDelayed(() -> showTarget(target), GRIP_CHANGE_MS);
-        } else {
-            showTarget(target);
-        }
-    }
-
-    private void showTarget(GazeSession.Target target) {
         int[] origin = new int[2];
         targetView.getLocationOnScreen(origin);
         targetView.show(
@@ -317,13 +304,7 @@ public class GazeTestActivity extends AppCompatActivity {
             paint.setColor(dark ? 0xFFE0E0E0 : 0xFF202124);
             if (!hasTarget) {
                 paint.setStyle(Paint.Style.FILL);
-                String[] lines = message.split("\n");
-                float lineHeight = paint.getFontSpacing();
-                float y = getHeight() / 2f - lineHeight * (lines.length - 1) / 2;
-                for (String line : lines) {
-                    canvas.drawText(line, getWidth() / 2f, y, paint);
-                    y += lineHeight;
-                }
+                canvas.drawText(message, getWidth() / 2f, getHeight() / 2f, paint);
                 return;
             }
             // A ring closing in on the dot gives the eyes something to land on while they settle.

@@ -12,23 +12,17 @@ import java.util.Random;
  * One run of the gaze accuracy test: where the dots go, the samples recorded while the user looked
  * at them, and the score.
  *
- * <p>Dots come in blocks, and the user is asked to shift how they hold the phone between blocks.
- * The first blocks calibrate (fit features to screen position) and the last one validates. Only
- * validation dots are scored, so the numbers describe positions the fit has never seen, in a grip
- * it has never seen. A fit made in a single grip reads the bottom of the screen up to 2.5 cm too
- * high once the grip changes.
+ * <p>The first dots calibrate (fit features to screen position); the rest validate. Only validation
+ * dots are scored, so the numbers describe positions the fit has never seen.
  */
 final class GazeSession {
 
     /** The screen is scored in this many equal horizontal bands: top, middle, bottom. */
     static final int BANDS = 3;
 
-    private static final int CALIBRATION_GRIPS = 4;
-    private static final int DOTS_PER_CALIBRATION_GRIP = 6;
+    private static final int CALIBRATION_ROWS = 7;
+    private static final float[] CALIBRATION_COLUMNS = {0.15f, 0.5f, 0.85f};
     private static final int VALIDATION_PER_BAND = 4;
-
-    /** How far in from the left and right edges the dots stay, as a fraction of the screen. */
-    private static final float SIDE = 0.15f;
 
     /** Closest a dot gets to the screen edge, as a fraction of the screen. */
     private static final float EDGE = 0.06f;
@@ -54,14 +48,11 @@ final class GazeSession {
         final float xFraction;
         final float yFraction;
         final boolean validation;
-        /** Which block of dots this one belongs to; the user shifts their grip between blocks. */
-        final int grip;
 
-        Target(float xFraction, float yFraction, boolean validation, int grip) {
+        Target(float xFraction, float yFraction, boolean validation) {
             this.xFraction = xFraction;
             this.yFraction = yFraction;
             this.validation = validation;
-            this.grip = grip;
         }
     }
 
@@ -88,9 +79,8 @@ final class GazeSession {
             }
             StringBuilder text = new StringBuilder();
             text.append(String.format(Locale.US,
-                "Samples: %d calibration over %d grips, %d validation in another grip,"
-                    + " %d blinks dropped\n\n",
-                calibrationSamples, CALIBRATION_GRIPS, validationSamples, blinkSamples));
+                "Samples: %d calibration, %d validation, %d blinks dropped\n\n",
+                calibrationSamples, validationSamples, blinkSamples));
             text.append("VERTICAL (what scrolling needs)\n");
             text.append(String.format(Locale.US,
                 "  error per frame: mean %.2f cm, 95%% under %.2f cm\n",
@@ -143,38 +133,30 @@ final class GazeSession {
         this.screenHeightCm = screenHeightCm;
         Random random = new Random(seed);
 
-        for (int grip = 0; grip < CALIBRATION_GRIPS; grip++) {
-            List<Target> block = new ArrayList<>();
-            // One dot in each horizontal slice of the screen. Every grip has to cover the whole
-            // height, or the fit could explain height by which grip it was.
-            for (int slice = 0; slice < DOTS_PER_CALIBRATION_GRIP; slice++) {
-                float y = EDGE + (1 - 2 * EDGE) * (slice + random.nextFloat())
-                    / DOTS_PER_CALIBRATION_GRIP;
-                block.add(new Target(randomX(random), y, false, grip));
+        for (int row = 0; row < CALIBRATION_ROWS; row++) {
+            float y = EDGE + (1 - 2 * EDGE) * row / (CALIBRATION_ROWS - 1);
+            for (float x : CALIBRATION_COLUMNS) {
+                targets.add(new Target(x, y, false));
             }
-            // Shuffled so that slow drift (posture, fatigue) can't pass for a gaze signal.
-            Collections.shuffle(block, random);
-            targets.addAll(block);
         }
+        // Shuffled so that slow drift (posture, fatigue) can't pass for a gaze signal.
+        Collections.shuffle(targets, random);
 
         List<Target> validation = new ArrayList<>();
+        float left = CALIBRATION_COLUMNS[0];
+        float right = CALIBRATION_COLUMNS[CALIBRATION_COLUMNS.length - 1];
         for (int band = 0; band < BANDS; band++) {
             float top = Math.max(EDGE, (float) band / BANDS + BAND_MARGIN);
             float bottom = Math.min(1 - EDGE, (float) (band + 1) / BANDS - BAND_MARGIN);
             for (int i = 0; i < VALIDATION_PER_BAND; i++) {
                 validation.add(new Target(
-                    randomX(random),
+                    left + (right - left) * random.nextFloat(),
                     top + (bottom - top) * random.nextFloat(),
-                    true,
-                    CALIBRATION_GRIPS));
+                    true));
             }
         }
         Collections.shuffle(validation, random);
         targets.addAll(validation);
-    }
-
-    private static float randomX(Random random) {
-        return SIDE + (1 - 2 * SIDE) * random.nextFloat();
     }
 
     /** Dots in the order to show them. */
@@ -226,7 +208,7 @@ final class GazeSession {
                 "Not enough face data to score this run: %d of %d calibration dots and %d of %d"
                     + " validation dots had a tracked face. Check lighting and that the front"
                     + " camera sees your whole face, then run again.",
-                calibrationTargets, CALIBRATION_GRIPS * DOTS_PER_CALIBRATION_GRIP,
+                calibrationTargets, CALIBRATION_ROWS * CALIBRATION_COLUMNS.length,
                 validationTargets, BANDS * VALIDATION_PER_BAND);
             return result;
         }
@@ -235,9 +217,6 @@ final class GazeSession {
         float[][] features = new float[calibration.size()][];
         float[] xCm = new float[calibration.size()];
         float[] yCm = new float[calibration.size()];
-        // The fit's penalty is chosen by leaving out one dot at a time. Leaving out a whole grip
-        // instead picks the strongest penalty, which squeezes every estimate towards the middle of
-        // the screen and scored worse on an unseen grip (1.6 cm against 1.3 cm).
         int[] group = new int[calibration.size()];
         for (int i = 0; i < calibration.size(); i++) {
             Sample sample = calibration.get(i);
@@ -333,17 +312,16 @@ final class GazeSession {
 
     /** Every recorded sample as CSV, with predictions on the validation rows once scored. */
     void writeCsv(Appendable out) throws IOException {
-        out.append("time_ms,phase,grip,target,target_x_cm,target_y_cm,blink,face_distance_cm");
+        out.append("time_ms,phase,target,target_x_cm,target_y_cm,blink,face_distance_cm");
         for (String name : GazeFeatures.NAMES) {
             out.append(',').append(name);
         }
         out.append(",predicted_x_cm,predicted_y_cm\n");
         for (Sample sample : samples) {
             Target target = targets.get(sample.target);
-            out.append(String.format(Locale.US, "%d,%s,%d,%d,%.3f,%.3f,%d,%.1f",
+            out.append(String.format(Locale.US, "%d,%s,%d,%.3f,%.3f,%d,%.1f",
                 sample.timeMs,
                 target.validation ? "validation" : "calibration",
-                target.grip,
                 sample.target,
                 target.xFraction * screenWidthCm,
                 target.yFraction * screenHeightCm,
