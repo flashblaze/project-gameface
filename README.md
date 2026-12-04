@@ -1,6 +1,14 @@
 # Project Gameface
 Project Gameface helps gamers control their mouse cursor using their head movement and facial gestures.
 
+# About this fork
+This fork adds an experiment on Android that is separate from the Gameface cursor: **scrolling the browser by where you look**. Gameface itself is unchanged.
+
+- **Gaze Test** measures how well the front camera can tell where on the screen you are looking, and produces a calibration.
+- **Gaze Scroll** uses that calibration to scroll the page as you read: looking low on the screen moves the page on, looking at the top moves it back. It is switched on and off from a Quick Settings tile.
+
+It is an early prototype, tried on one phone by one person. Setup, behaviour and limitations are in the [Android README](/Android/README.md#gaze-scrolling-added-in-this-fork).
+
 
 Project Gameface available in two platforms:
 - [Windows](/Windows/)
