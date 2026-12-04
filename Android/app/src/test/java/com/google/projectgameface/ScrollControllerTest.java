@@ -97,7 +97,7 @@ public class ScrollControllerTest {
         look(0.05f, 1500);
         assertTrue(controller.speed(now) < 0);
         // Drifting just below the top line while the page moves must not stop it again.
-        look(0.29f, 1000);
+        look(0.34f, 1000);
         assertTrue(controller.speed(now) < 0);
 
         look(0.4f, 1000);

@@ -34,13 +34,14 @@ final class ScrollController {
 
     /**
      * Looking above this line for {@link #BACK_DWELL_MS} moves the page back. A deliberate look
-     * at the top edge is estimated around 0.2 to 0.3, not 0, once the grip has drifted from the
-     * calibration.
+     * at the top edge is estimated around 0.25 to 0.35, not 0, once the grip has drifted from the
+     * calibration, while reading the top lines of a page sits only a little lower, so this line
+     * cannot go much further down.
      */
-    static final float BACK_START = 0.25f;
+    static final float BACK_START = 0.3f;
 
     /** Once moving back, the page keeps going until the gaze drops below this line. */
-    private static final float BACK_STOP = 0.33f;
+    private static final float BACK_STOP = 0.38f;
     private static final long BACK_DWELL_MS = 1500;
     private static final float BACK_SPEED = 0.3f;
 

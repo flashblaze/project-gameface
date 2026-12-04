@@ -84,7 +84,7 @@ An accessibility service with a Quick Settings tile.
 
 ### What it does
 - **Moving on:** looking at the lower part of the screen (below about 70% of its height) moves the page on, faster the lower you look. Speed builds up gradually, so a glance down barely moves the page.
-- **Moving back:** looking at the top quarter of the screen for a second and a half moves the page back.
+- **Moving back:** looking near the top of the screen (above about 30% of its height) for a second and a half moves the page back.
 - **Reading around the middle** leaves the page still.
 - **Your finger wins:** touching the screen stops it for two seconds.
 - **When it runs:** only while the tile is on, one of the browsers above is in front and the screen is on. The camera is closed the rest of the time.
