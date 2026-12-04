@@ -27,10 +27,12 @@ public class ScrollControllerTest {
     public void speed_growsTheFurtherBelowTheStartLineTheUserLooks() {
         look(0.4f, 2000);
         assertEquals(0f, controller.speed(now), 0f);
+        look(0.6f, 3000);
+        assertEquals("reading around the middle", 0f, controller.speed(now), 0f);
 
-        look(0.6f, 2000);
+        look(0.72f, 2000);
         float justBelow = controller.speed(now);
-        look(0.8f, 2000);
+        look(0.9f, 2000);
         float wellBelow = controller.speed(now);
         look(1.1f, 2000);
         float bottomEdge = controller.speed(now);
@@ -46,9 +48,9 @@ public class ScrollControllerTest {
     public void speed_buildsUpGradually_soAGlanceDownBarelyMovesThePage() {
         look(0.4f, 2000);
 
-        look(0.85f, 1000);
+        look(0.95f, 1000);
         float afterGlance = controller.speed(now);
-        look(0.85f, 3000);
+        look(0.95f, 3000);
         float afterStaring = controller.speed(now);
         look(0.4f, 600);
         float afterLookingUp = controller.speed(now);

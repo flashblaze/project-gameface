@@ -14,11 +14,15 @@ import java.util.Arrays;
  */
 final class ScrollController {
 
-    /** Looking below this line moves the page on. */
-    static final float FORWARD_START = 0.55f;
+    /**
+     * Looking below this line moves the page on. Low enough that reading around the middle of the
+     * screen leaves the page still: with the line just under the middle, the page kept creeping
+     * while the reader felt they were looking at the middle.
+     */
+    static final float FORWARD_START = 0.68f;
 
     /** Looking this low or lower moves the page on at full speed. */
-    private static final float FORWARD_FULL = 0.9f;
+    private static final float FORWARD_FULL = 0.95f;
     private static final float FORWARD_MAX_SPEED = 0.15f;
 
     /**
