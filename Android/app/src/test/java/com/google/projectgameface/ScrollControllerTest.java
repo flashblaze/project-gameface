@@ -30,9 +30,9 @@ public class ScrollControllerTest {
         look(0.6f, 3000);
         assertEquals("reading around the middle", 0f, controller.speed(now), 0f);
 
-        look(0.72f, 2000);
+        look(0.77f, 2000);
         float justBelow = controller.speed(now);
-        look(0.9f, 2000);
+        look(0.95f, 2000);
         float wellBelow = controller.speed(now);
         look(1.1f, 2000);
         float bottomEdge = controller.speed(now);
