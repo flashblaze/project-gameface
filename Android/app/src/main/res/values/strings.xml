@@ -49,9 +49,6 @@
 
 
 
-
-
-
-
+    <string name="gaze_scroll_service_description">Scrolls the page in your browser by where you look: looking low on the screen moves the page on, looking at the very top moves it back. Uses the front camera on the device only while switched on from its Quick Settings tile with a browser open. Sends scroll gestures; does not read what is on screen.</string>
 
 </resources>

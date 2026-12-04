@@ -107,6 +107,33 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/mouse_accessibility_service_config" />
         </service>
+        <service
+            android:name=".GazeScrollService"
+            android:exported="false"
+            android:label="Gaze Scroll"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/gaze_scroll_service_config" />
+        </service>
+        <service
+            android:name=".GazeScrollTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_gaze_scroll"
+            android:label="Gaze Scroll"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+        </service>
     </application>
 
 </manifest>
