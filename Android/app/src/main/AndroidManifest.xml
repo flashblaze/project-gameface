@@ -82,6 +82,18 @@
             android:name=".TutorialPhoneStandActivity"
             android:exported="true"
             />
+        <activity
+            android:name=".GazeTestActivity"
+            android:exported="true"
+            android:label="Gaze Test"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.AppCompat.Light.NoActionBar"
+            android:windowSoftInputMode="stateHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
         <service
             android:name=".CursorAccessibilityService"
             android:enabled="true"
