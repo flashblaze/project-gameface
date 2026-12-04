@@ -19,10 +19,10 @@ final class ScrollController {
      * screen leaves the page still: with the line just under the middle, the page kept creeping
      * while the reader felt they were looking at the middle.
      */
-    static final float FORWARD_START = 0.73f;
+    static final float FORWARD_START = 0.7f;
 
     /** Looking this low or lower moves the page on at full speed. */
-    private static final float FORWARD_FULL = 1f;
+    private static final float FORWARD_FULL = 0.97f;
     private static final float FORWARD_MAX_SPEED = 0.15f;
 
     /**
