@@ -96,11 +96,39 @@ public class ScrollControllerTest {
 
         look(0.05f, 1500);
         assertTrue(controller.speed(now) < 0);
-        // Drifting just below the top line while the page moves must not stop it again.
-        look(0.34f, 1000);
+        // Following the text as it comes down the upper half must not stop the page again.
+        look(0.45f, 1000);
         assertTrue(controller.speed(now) < 0);
 
-        look(0.4f, 1000);
+        look(0.6f, 1000);
+        assertEquals(0f, controller.speed(now), 0f);
+    }
+
+    @Test
+    public void speed_movesBackWhenTheUserLooksUpFromReadingAndHoldsThere() {
+        look(0.8f, 2000);
+        assertTrue(controller.speed(now) > 0);
+
+        // Up into the upper half, though nowhere near the top line.
+        look(0.42f, 1000);
+        assertEquals("a glance up", 0f, controller.speed(now), 0f);
+        look(0.42f, 1500);
+        assertTrue(controller.speed(now) < 0);
+
+        look(0.6f, 1000);
+        assertEquals(0f, controller.speed(now), 0f);
+    }
+
+    @Test
+    public void speed_staysZeroInTheUpperHalfUnlessTheGazeJustCameFromBelow() {
+        // Reading the first lines of a page.
+        look(0.42f, 5000);
+        assertEquals(0f, controller.speed(now), 0f);
+
+        // Reading low, then working slowly back up the screen over several seconds.
+        look(0.8f, 2000);
+        look(0.6f, 4000);
+        look(0.42f, 4000);
         assertEquals(0f, controller.speed(now), 0f);
     }
 

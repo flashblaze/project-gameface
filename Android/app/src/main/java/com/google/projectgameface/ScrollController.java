@@ -33,15 +33,29 @@ final class ScrollController {
     private static final long MAX_RAMP_GAP_MS = 200;
 
     /**
-     * Looking above this line for {@link #BACK_DWELL_MS} moves the page back. A deliberate look
-     * at the top edge is estimated around 0.25 to 0.35, not 0, once the grip has drifted from the
-     * calibration, while reading the top lines of a page sits only a little lower, so this line
-     * cannot go much further down.
+     * Two things move the page back, each once held for {@link #BACK_DWELL_MS}.
+     *
+     * <p>The first is looking above this line. A deliberate look at the top edge is estimated
+     * around 0.25 to 0.35, not 0, once the grip has drifted from the calibration, while reading the
+     * top lines of a page sits only a little lower, so this line cannot go much further down.
      */
     static final float BACK_START = 0.3f;
 
+    /** The hold above {@link #BACK_START} starts over once the gaze drops below this line. */
+    private static final float TOP_EXIT = 0.38f;
+
+    /**
+     * The second is looking up: the gaze was at {@link #LOOK_UP_FROM} or lower, where reading with
+     * the page moving happens, and within {@link #LOOK_UP_WITHIN_MS} it is above
+     * {@link #LOOK_UP_TO}. Reading the first lines of a page reaches the same heights, but does
+     * not get there from below.
+     */
+    private static final float LOOK_UP_FROM = 0.65f;
+    private static final float LOOK_UP_TO = 0.5f;
+    private static final long LOOK_UP_WITHIN_MS = 2500;
+
     /** Once moving back, the page keeps going until the gaze drops below this line. */
-    private static final float BACK_STOP = 0.38f;
+    private static final float BACK_STOP = 0.55f;
     private static final long BACK_DWELL_MS = 1500;
     private static final float BACK_SPEED = 0.3f;
 
@@ -60,10 +74,11 @@ final class ScrollController {
     /**
      * An estimate further than this beyond the top or bottom edge means the user is looking
      * somewhere else, not at the screen. Generous above the top: a deliberate look up to move the
-     * page back has been estimated as far out as -0.7.
+     * page back has been estimated as far out as -0.7. Reading the bottom lines has been estimated
+     * up to 0.19 past the bottom edge.
      */
     private static final float OFF_SCREEN_ABOVE = 1f;
-    private static final float OFF_SCREEN_BELOW = 0.2f;
+    private static final float OFF_SCREEN_BELOW = 0.4f;
 
     private static final int CAPACITY = 64;
 
@@ -73,6 +88,9 @@ final class ScrollController {
     private int count;
     private float gaze = Float.NaN;
     private long topSinceMs = -1;
+    /** When the gaze was last down where reading happens, or -1. */
+    private long lowAtMs = -1;
+    private long lookUpSinceMs = -1;
     private boolean movingBack;
     private long pausedUntilMs;
     private float forwardSpeed;
@@ -104,17 +122,37 @@ final class ScrollController {
         gaze = sorted[count / 2];
 
         if (isOffScreen(gaze)) {
-            topSinceMs = -1;
-            movingBack = false;
-        } else if (gaze < BACK_START) {
-            if (topSinceMs < 0) {
-                topSinceMs = timeMs;
-            }
-            movingBack = timeMs - topSinceMs >= BACK_DWELL_MS;
-        } else if (gaze > BACK_STOP) {
-            topSinceMs = -1;
-            movingBack = false;
+            stopMovingBack();
+            return;
         }
+        if (gaze >= LOOK_UP_FROM) {
+            lowAtMs = timeMs;
+        }
+        if (gaze > TOP_EXIT) {
+            topSinceMs = -1;
+        } else if (gaze < BACK_START && topSinceMs < 0) {
+            topSinceMs = timeMs;
+        }
+        if (gaze > BACK_STOP) {
+            lookUpSinceMs = -1;
+            movingBack = false;
+        } else if (gaze < LOOK_UP_TO && lookUpSinceMs < 0
+            && lowAtMs >= 0 && timeMs - lowAtMs <= LOOK_UP_WITHIN_MS) {
+            lookUpSinceMs = timeMs;
+        }
+        boolean heldAtTop =
+            topSinceMs >= 0 && gaze < BACK_START && timeMs - topSinceMs >= BACK_DWELL_MS;
+        boolean heldLookingUp =
+            lookUpSinceMs >= 0 && timeMs - lookUpSinceMs >= BACK_DWELL_MS;
+        if (heldAtTop || heldLookingUp) {
+            movingBack = true;
+        }
+    }
+
+    private void stopMovingBack() {
+        topSinceMs = -1;
+        lookUpSinceMs = -1;
+        movingBack = false;
     }
 
     /** Something else (the user's finger) took the touch screen at {@code nowMs}. */
@@ -127,8 +165,8 @@ final class ScrollController {
         if (count == 0 || nowMs - times[count - 1] > STALE_MS) {
             count = 0;
             gaze = Float.NaN;
-            topSinceMs = -1;
-            movingBack = false;
+            lowAtMs = -1;
+            stopMovingBack();
         }
         return gaze;
     }
