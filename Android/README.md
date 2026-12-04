@@ -60,8 +60,8 @@ This fork adds two things next to Gameface, both using the same MediaPipe Face L
 A second launcher icon, **Gaze Test**. It needs only the camera permission.
 
 1. Hold the phone the way you read on it and tap **Start**.
-2. Look at each dot until the next one appears. It takes about a minute.
-3. Read the report. The first 21 dots are used to fit your eyes to the screen; the last 12 are scored, so the numbers describe positions the fit has not seen.
+2. Look at each dot until the next one appears. Every few dots it asks you to hold the phone a little differently (tilt it, move it nearer or further, shift it in your hand). It takes about a minute and a half.
+3. Read the report. The dots from the first four grips are used to fit your eyes to the screen; the dots in the fifth grip are scored, so the numbers describe positions and a grip the fit has not seen.
 
 The report gives the vertical error in centimetres and how often the estimate landed in the correct third of the screen. Use the label field and the dark-background box to tell runs apart (lighting, glasses, posture).
 
@@ -99,7 +99,7 @@ On one phone (Galaxy S24, Android 17) with one person, in portrait:
 - With the grip shifted after calibration: about 1 cm average error. The order of positions is kept, but looks at the bottom of the screen are estimated too high.
 
 ## Known limitations
-- The calibration is tied to how the phone was held during Gaze Test. If scrolling starts too late or too early, run Gaze Test again.
+- The calibration covers the grips used during Gaze Test. If scrolling starts too late or too early in a very different posture, run Gaze Test again in it.
 - It only notices your finger while its own drag is in progress. If you start scrolling by hand while it is idle and your gaze then triggers it, its gesture cancels yours.
 - Moving back is done in short drags to stay clear of the browser's pull-to-refresh. That has not been tried at the very top of a page.
 - Portrait only.

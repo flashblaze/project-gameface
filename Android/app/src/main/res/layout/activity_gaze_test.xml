@@ -26,7 +26,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="Hold the phone the way you read on it. Dots appear one at a time for about a minute: look at each dot until the next one shows up. Move your head as you naturally would."
+            android:text="Hold the phone the way you read on it. Dots appear one at a time: look at each dot until the next one shows up. Every few dots you are asked to hold the phone a little differently, so the result also holds when your grip changes. It takes about a minute and a half."
             android:textSize="16sp" />
 
         <TextView
