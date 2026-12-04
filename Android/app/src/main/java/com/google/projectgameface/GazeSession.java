@@ -235,15 +235,16 @@ final class GazeSession {
         float[][] features = new float[calibration.size()][];
         float[] xCm = new float[calibration.size()];
         float[] yCm = new float[calibration.size()];
-        // The fit's penalty is chosen by leaving out one grip at a time, which is the kind of
-        // change it has to cope with afterwards.
+        // The fit's penalty is chosen by leaving out one dot at a time. Leaving out a whole grip
+        // instead picks the strongest penalty, which squeezes every estimate towards the middle of
+        // the screen and scored worse on an unseen grip (1.6 cm against 1.3 cm).
         int[] group = new int[calibration.size()];
         for (int i = 0; i < calibration.size(); i++) {
             Sample sample = calibration.get(i);
             features[i] = sample.features;
             xCm[i] = targets.get(sample.target).xFraction * screenWidthCm;
             yCm[i] = targets.get(sample.target).yFraction * screenHeightCm;
-            group[i] = targets.get(sample.target).grip;
+            group[i] = sample.target;
         }
         RidgeRegression xModel = RidgeRegression.fitWithCv(features, xCm, group);
         RidgeRegression yModel = RidgeRegression.fitWithCv(features, yCm, group);
@@ -325,7 +326,7 @@ final class GazeSession {
             Sample sample = scored.get(i);
             features[i] = sample.features;
             height[i] = targets.get(sample.target).yFraction;
-            group[i] = targets.get(sample.target).grip;
+            group[i] = sample.target;
         }
         return RidgeRegression.fitWithCv(features, height, group);
     }

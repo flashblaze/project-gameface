@@ -95,11 +95,12 @@ The service sends scroll gestures and cannot read what is on screen.
 ## What has been measured
 On one phone (Galaxy S24, Android 17) with one person, in portrait:
 
-- Held steadily after calibration, in normal and in dim light: 0.4 to 0.55 cm average vertical error, with 92% to 100% of camera frames in the correct third of the screen.
-- With the grip shifted after calibration: about 1 cm average error. The order of positions is kept, but looks at the bottom of the screen are estimated too high.
+- Fitted in one grip and held steadily, in normal and in dim light: 0.4 to 0.55 cm average vertical error, with 92% to 100% of camera frames in the correct third of the screen.
+- Fitted in one grip, then scored after a small grip shift: about 1 cm average error. The order of positions is kept, but looks at the bottom of the screen are estimated too high.
+- Fitted across four grips and scored in a fifth, with deliberately large changes between them: 1.3 to 1.6 cm depending on how the fit was tuned, with looks at the bottom of the screen read 2 to 3.5 cm too high. Asking for several grips has not made the estimate hold across grips.
 
 ## Known limitations
-- The calibration covers the grips used during Gaze Test. If scrolling starts too late or too early in a very different posture, run Gaze Test again in it.
+- Where the estimate puts a look depends on how the phone is held. Within one grip it is steady to about half a centimetre; a different grip shifts and squeezes it by a centimetre or more, and a fit from one session does not carry over to another. Gaze Scroll's lines were tuned by feel against this, so after a big change of posture run Gaze Test again.
 - It only notices your finger while its own drag is in progress. If you start scrolling by hand while it is idle and your gaze then triggers it, its gesture cancels yours.
 - Moving back is done in short drags to stay clear of the browser's pull-to-refresh. That has not been tried at the very top of a page.
 - Portrait only.
