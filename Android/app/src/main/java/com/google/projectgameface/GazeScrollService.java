@@ -45,6 +45,9 @@ import java.util.Set;
  * screen content: the only events it listens to are window changes, to know which app is in front.
  * The camera is open only while the service is switched on ({@link #setActive}), a browser is in
  * front and the screen is on.
+ *
+ * <p>The first time it runs after being switched on it shows a dot to look at, which lines the
+ * stored calibration up with how the phone is held now ({@link GazeAnchor}).
  */
 public class GazeScrollService extends AccessibilityService implements LifecycleOwner {
 
@@ -66,12 +69,16 @@ public class GazeScrollService extends AccessibilityService implements Lifecycle
     /** How soon to look again while the finger rests on the page with nothing to send. */
     private static final long REST_POLL_MS = 30;
 
+    /** How often the dot is redrawn while its ring closes in. */
+    private static final long DOT_FRAME_MS = 16;
+
     /** The connected service, if any. Main thread only, like everything else in this class. */
     private static GazeScrollService instance;
 
     private final LifecycleRegistry lifecycle = new LifecycleRegistry(this);
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable pumpAgain = this::pump;
+    private final Runnable anchorAgain = this::updateAnchor;
     private final BroadcastReceiver screenReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -105,6 +112,10 @@ public class GazeScrollService extends AccessibilityService implements Lifecycle
     private GestureDescription.StrokeDescription stroke;
     private boolean gestureInFlight;
     private GazeStrip strip;
+    /** New each time the service is switched on; done once the user has looked at the dot. */
+    private GazeAnchor anchor;
+    /** On screen while tracking, until {@link #anchor} is done. */
+    private AnchorDot dot;
     private int screenWidthPx;
     private int screenHeightPx;
     private long lastLogMs;
@@ -217,6 +228,7 @@ public class GazeScrollService extends AccessibilityService implements Lifecycle
                 return;
             }
             camera = new GazeCamera(this, this, this::onSample);
+            anchor = new GazeAnchor();
         } else {
             camera.close();
             camera = null;
@@ -251,12 +263,19 @@ public class GazeScrollService extends AccessibilityService implements Lifecycle
                 ViewConfiguration.get(this).getScaledTouchSlop(),
                 BACK_TRAVEL_DP * metrics.density);
             strip = new GazeStrip(this, screenHeightPx);
-            windows.addView(strip, strip.layoutParams());
+            windows.addView(strip, overlayParams((int) (GazeStrip.WIDTH_DP * metrics.density)));
+            if (!anchor.isDone()) {
+                anchor.start(SystemClock.uptimeMillis());
+                dot = new AnchorDot(this, anchor, screenWidthPx, screenHeightPx);
+                windows.addView(dot, overlayParams(WindowManager.LayoutParams.MATCH_PARENT));
+                handler.postDelayed(anchorAgain, DOT_FRAME_MS);
+            }
             lifecycle.setCurrentState(Lifecycle.State.RESUMED);
         } else {
             lifecycle.setCurrentState(Lifecycle.State.CREATED);
             getSystemService(WindowManager.class).removeView(strip);
             strip = null;
+            removeDot();
             pump();
         }
     }
@@ -265,8 +284,52 @@ public class GazeScrollService extends AccessibilityService implements Lifecycle
         if (!tracking) {
             return;
         }
-        controller.onGaze(timeMs, (float) screenHeightModel.predict(features));
+        float estimate = (float) screenHeightModel.predict(features);
+        if (anchor.isDone()) {
+            controller.onGaze(timeMs, estimate + anchor.offset());
+        } else {
+            anchor.onEstimate(timeMs, estimate);
+        }
         pump();
+    }
+
+    /** Redraws the dot, and takes it away once the user has looked at it. */
+    private void updateAnchor() {
+        if (anchor.update(SystemClock.uptimeMillis())) {
+            Log.i(TAG, "anchored: the dot at " + GazeAnchor.HEIGHT + " was estimated at "
+                + (GazeAnchor.HEIGHT - anchor.offset()));
+            removeDot();
+            return;
+        }
+        dot.invalidate();
+        handler.postDelayed(anchorAgain, DOT_FRAME_MS);
+    }
+
+    private void removeDot() {
+        handler.removeCallbacks(anchorAgain);
+        if (dot != null) {
+            getSystemService(WindowManager.class).removeView(dot);
+            dot = null;
+        }
+    }
+
+    /** A window over everything, from the screen's right edge, that passes touches on. */
+    private static WindowManager.LayoutParams overlayParams(int widthPx) {
+        WindowManager.LayoutParams params = new WindowManager.LayoutParams(
+            widthPx,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT);
+        params.gravity = Gravity.TOP | Gravity.END;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            params.layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        }
+        return params;
     }
 
     /** Sends the finger's next step, unless one is still on its way. */
@@ -324,7 +387,7 @@ public class GazeScrollService extends AccessibilityService implements Lifecycle
      * moving back start, and a marker at the estimated gaze height, coloured while the page moves.
      */
     private static final class GazeStrip extends View {
-        private static final int WIDTH_DP = 6;
+        static final int WIDTH_DP = 6;
 
         private final Paint paint = new Paint();
         private final int screenHeightPx;
@@ -337,24 +400,6 @@ public class GazeScrollService extends AccessibilityService implements Lifecycle
             super(context);
             this.screenHeightPx = screenHeightPx;
             dp = getResources().getDisplayMetrics().density;
-        }
-
-        WindowManager.LayoutParams layoutParams() {
-            WindowManager.LayoutParams params = new WindowManager.LayoutParams(
-                (int) (WIDTH_DP * dp),
-                WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                    | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                    | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-                    | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-                PixelFormat.TRANSLUCENT);
-            params.gravity = Gravity.TOP | Gravity.END;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                params.layoutInDisplayCutoutMode =
-                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-            }
-            return params;
         }
 
         void show(float gaze, float speed) {
@@ -379,6 +424,52 @@ public class GazeScrollService extends AccessibilityService implements Lifecycle
             float y = height * screenHeightPx - origin[1];
             canvas.drawRect(
                 0, y - halfThicknessDp * dp, getWidth(), y + halfThicknessDp * dp, paint);
+        }
+    }
+
+    /** The dot to look at while {@link GazeAnchor} lines the estimate up. */
+    private static final class AnchorDot extends View {
+        private static final String LABEL = "Look at the dot";
+
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final GazeAnchor anchor;
+        private final int screenWidthPx;
+        private final int screenHeightPx;
+        private final float dp;
+        private final int[] origin = new int[2];
+
+        AnchorDot(Context context, GazeAnchor anchor, int screenWidthPx, int screenHeightPx) {
+            super(context);
+            this.anchor = anchor;
+            this.screenWidthPx = screenWidthPx;
+            this.screenHeightPx = screenHeightPx;
+            dp = getResources().getDisplayMetrics().density;
+            paint.setTextAlign(Paint.Align.CENTER);
+            paint.setTextSize(14 * dp);
+            paint.setStrokeWidth(2 * dp);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            getLocationOnScreen(origin);
+            float x = screenWidthPx / 2f - origin[0];
+            float y = GazeAnchor.HEIGHT * screenHeightPx - origin[1];
+            float labelHalfWidth = paint.measureText(LABEL) / 2 + 12 * dp;
+
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(0xE6202124);
+            canvas.drawCircle(x, y, 36 * dp, paint);
+            canvas.drawRoundRect(
+                x - labelHalfWidth, y + 44 * dp, x + labelHalfWidth, y + 72 * dp,
+                14 * dp, 14 * dp, paint);
+
+            paint.setColor(0xFFFFFFFF);
+            canvas.drawText(LABEL, x, y + 63 * dp, paint);
+            canvas.drawCircle(x, y, 5 * dp, paint);
+            // The ring closes in on the dot while the eyes get there, then holds still.
+            paint.setStyle(Paint.Style.STROKE);
+            float leadLeft = anchor.leadLeft(SystemClock.uptimeMillis());
+            canvas.drawCircle(x, y, (9 + 23 * leadLeft) * dp, paint);
         }
     }
 }

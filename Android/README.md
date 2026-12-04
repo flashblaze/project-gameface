@@ -81,6 +81,7 @@ An accessibility service with a Quick Settings tile.
 2. In Settings > Accessibility > Installed apps, turn on **Gaze Scroll**.
 3. Add the **Gaze Scroll** tile to Quick Settings.
 4. Open a page in Chrome, Brave, Firefox or Samsung Internet and tap the tile.
+5. A dot appears over the page with a ring closing in on it. Look at the dot until it goes away, about two seconds. That lines the calibration up with how you are holding the phone now.
 
 ### What it does
 - **Moving on:** looking at the lower part of the screen (below about 70% of its height) moves the page on, faster the lower you look. Speed builds up gradually, so a glance down barely moves the page.
@@ -89,6 +90,7 @@ An accessibility service with a Quick Settings tile.
 - **Your finger wins:** touching the screen stops it for two seconds.
 - **When it runs:** only while the tile is on, one of the browsers above is in front and the screen is on. The camera is closed the rest of the time.
 - A thin strip on the right edge shows where it thinks you are looking and the lines where moving on and moving back start.
+- **If it starts feeling off** after you change how you hold the phone, switch the tile off and on to get the dot again. Gaze Test is only needed again if that does not help.
 
 The service sends scroll gestures and cannot read what is on screen.
 
